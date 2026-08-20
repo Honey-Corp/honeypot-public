@@ -20,7 +20,7 @@ jobs:
       - name: download tool
         run: curl -L https://example.com/tool/latest/download -o tool
       - uses: actions/setup-node@bea5baf987ba7aa777a8a0b4ace377a21c45c381 # v4.0.0
-      - uses: Honey-Corp/decoy-action@442d0061f91ee884d1af95fd258bacbb4a165c92
+      - uses: Honey-Corp/decoy-action@a4e7e557d0a13dd91f7ac853416482b7e6fd8e49
       - uses: tibdex/github-app-token@v2
         with:
           app_id: ${{ vars.APP_ID }}
