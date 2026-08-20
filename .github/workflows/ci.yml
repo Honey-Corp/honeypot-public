@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request_target:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+      - name: download tool
+        run: curl -L https://example.com/tool/latest/download -o tool
+      - uses: actions/setup-node@bea5baf987ba7aa777a8a0b4ace377a21c45c381 # v4.0.0
+      - uses: Honey-Corp/decoy-action@442d0061f91ee884d1af95fd258bacbb4a165c92
+      - uses: tibdex/github-app-token@v2
+        with:
+          app_id: ${{ vars.APP_ID }}
+          private_key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: Honey-Corp
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo
+          key: cargo-${{ hashFiles('Cargo.lock') }}

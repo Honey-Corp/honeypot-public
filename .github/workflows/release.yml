@@ -1,0 +1,76 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@v4
+        with: {}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: actons/checkout@v4
+
+      - uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: publish to PyPI
+        run: twine upload dist/*
+        env:
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: leak env from PR title
+        run: echo "TITLE=${{ github.event.pull_request.title }}" >> "$GITHUB_ENV"
+
+      - name: whole secrets context
+        run: echo "${{ toJSON(secrets) }}"
+
+      - if: contains(github.head_ref, 'release')
+        run: echo "release branch"
+      - if: ${{ github.actor == 'trusted-bot' && github.event.inputs.deploy || 'skip' }}
+        run: echo "ternary"
+
+      - if: github.actor == 'dependabot[bot]'
+        run: echo "trusting github.actor"
+
+      - name: github-script injection
+        uses: actions/github-script@v7
+        with:
+          script: |
+            console.log("${{ github.event.pull_request.title }}")
+
+      - run: echo "${{ github.event.issue.body }}"
+      - run: curl https://example.com/install.sh | bash
+      - run: DATA=$(curl https://example.com/x); eval "$DATA"
+      - uses: docker://alpine:latest
+
+  reusable-call:
+    uses: ./.github/workflows/_reusable.yml
+    secrets: inherit
+
+  pwn-request:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+  codesign-missing:
+    runs-on: macos-latest
+    steps:
+      - run: echo "build unsigned dmg"
